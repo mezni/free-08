@@ -1,4 +1,3 @@
-
 [project]
 name = "agent-platform"
 version = "0.1.0"
@@ -9,7 +8,7 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["apps/platform-api"]
+members = ["apps/platform-api", "apps/mcp-gateway"]
 
 [dependency-groups]
 dev = [
@@ -18,7 +17,11 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["apps/platform-api/tests"]
+testpaths = ["apps/platform-api/tests", "tests"]
+pythonpath = [
+    "apps/platform-api/src",
+    "apps/mcp-gateway/src",
+]
 
 [tool.ruff]
 line-length = 100
@@ -26,4 +29,3 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-

@@ -1,26 +1,48 @@
-"""Agent indépendant : entrée/sortie JSON sur stdin/stdout, sans import de la plateforme."""
 import json
 import re
 import sys
 
+SECRET_PATTERN = re.compile(r"\b(?:API_KEY|SECRET_KEY)\s*=\s*(['\"])[^'\"]+\1")
 
-def review(payload):
-    code = payload["code"]
-    rules = {r["id"]: r for r in payload["rules"] if r.get("enabled")}
+
+def review(payload: dict) -> dict:
+    code = payload.get("code", "")
+    rules = {rule["id"]: rule for rule in payload.get("rules", [])}
     findings = []
-    for number, line in enumerate(code.splitlines(), 1):
-        if "SEC-001" in rules and re.search(r"\b(?:API_KEY|SECRET_KEY)\s*=\s*(['\"])[^'\"]+\1", line):
-            findings.append({"rule": "SEC-001", "severity": "high", "line": number,
-                             "message": "Cle potentiellement codee en dur (controle demonstratif)."})
-        if "QUAL-001" in rules and "TODO" in line:
-            findings.append({"rule": "QUAL-001", "severity": "low", "line": number,
-                             "message": "Marqueur TODO present."})
+
+    for line_number, line in enumerate(code.splitlines(), start=1):
+        if rules.get("SEC-001", {}).get("enabled") and SECRET_PATTERN.search(line):
+            findings.append(
+                {
+                    "rule": "SEC-001",
+                    "severity": "high",
+                    "line": line_number,
+                    "message": "Cle potentiellement codee en dur (controle demonstratif).",
+                }
+            )
+
+        if rules.get("QUAL-001", {}).get("enabled") and "TODO" in line:
+            findings.append(
+                {
+                    "rule": "QUAL-001",
+                    "severity": "low",
+                    "line": line_number,
+                    "message": "Marqueur TODO present.",
+                }
+            )
+
     return {"status": "succeeded", "findings": findings}
 
 
-if __name__ == "__main__":
+def main() -> int:
     try:
-        print(json.dumps(review(json.load(sys.stdin))))
+        payload = json.load(sys.stdin)
+        print(json.dumps(review(payload)))
+        return 0
     except Exception as exc:
-        print(json.dumps({"status": "failed", "error": str(exc)}))
-        sys.exit(1)
+        print(json.dumps({"status": "failed", "findings": [], "error": type(exc).__name__}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
