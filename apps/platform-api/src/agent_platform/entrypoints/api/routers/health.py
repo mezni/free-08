@@ -5,7 +5,4 @@ router = APIRouter(tags=["Health"])
 
 @router.get("/health")
 async def health() -> dict[str, str]:
-    return {
-        "status": "ok",
-        "service": "platform-api",
-    }
+    return {"status": "ok", "service": "platform-api"}
